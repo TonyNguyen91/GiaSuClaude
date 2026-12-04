@@ -1,0 +1,44 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk GiaSuClaude.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GiaSuClaude-apk
+          path: GiaSuClaude.apk
+
+      - name: Publish to Release "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest GiaSuClaude.apk \
+            --title "Gia sư Claude - bản mới nhất" \
+            --notes "Build từ commit ${{ github.sha }}. Tải GiaSuClaude.apk về điện thoại để cài."
